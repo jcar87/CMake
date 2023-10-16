@@ -46,6 +46,7 @@
 #include "cmMakefile.h"
 #include "cmMessageType.h"
 #include "cmPropertyMap.h"
+#include "cmRulePlaceholderExpander.h"
 #include "cmSourceFile.h"
 #include "cmSourceFileLocation.h"
 #include "cmSourceFileLocationKind.h"
@@ -2704,8 +2705,13 @@ void cmVisualStudio10TargetGenerator::WriteAllSources(Elem& e0)
       }
 
       if (si.Kind == cmGeneratorTarget::SourceKindObjectSource ||
-          si.Kind == cmGeneratorTarget::SourceKindUnityBatched) {
-        this->OutputSourceSpecificFlags(e2, si.Source);
+          si.Kind == cmGeneratorTarget::SourceKindUnityBatched ||
+          si.Kind == cmGeneratorTarget::SourceKindCxxModuleSource) {
+        CompileType compileType = CompileType::WithObject;
+        if (si.Kind == cmGeneratorTarget::SourceKindCxxModuleSource) {
+          compileType = CompileType::JustModule;
+        }
+        this->OutputSourceSpecificFlags(e2, si.Source, compileType);
       } else if (fs && fs->GetType() == "CXX_MODULES"_s) {
         this->GeneratorTarget->Makefile->IssueMessage(
           MessageType::FATAL_ERROR,
@@ -2764,7 +2770,7 @@ void cmVisualStudio10TargetGenerator::FinishWritingSource(
 }
 
 void cmVisualStudio10TargetGenerator::OutputSourceSpecificFlags(
-  Elem& e2, cmSourceFile const* source)
+  Elem& e2, cmSourceFile const* source, CompileType compileType)
 {
   cmSourceFile const& sf = *source;
 
@@ -2799,6 +2805,24 @@ void cmVisualStudio10TargetGenerator::OutputSourceSpecificFlags(
     configDependentIncludes =
       cmGeneratorExpression::Find(*cincludes) != std::string::npos;
     includes += *cincludes;
+  }
+
+  if (compileType == CompileType::JustModule) {
+    auto flag =
+      this->Makefile->GetSafeDefinition("CMAKE_CXX_MODULE_BMI_ONLY_FLAG");
+    cmRulePlaceholderExpander::RuleVariables compileObjectVars;
+    auto ifcOutput = cmStrCat("$(IntDir)/", objectName, ".ifc");
+    compileObjectVars.Object = ifcOutput.c_str();
+    auto rulePlaceholderExpander =
+      this->LocalGenerator->CreateRulePlaceholderExpander();
+    rulePlaceholderExpander->ExpandRuleVariables(this->LocalGenerator, flag,
+                                                 compileObjectVars);
+    cmList argList(flag);
+    flags += cmStrCat(' ', argList.join(" "_s), " -scanDependencies ",
+                      ifcOutput, ".modules.json");
+
+    // We do not have an object file.
+    objectName.clear();
   }
 
   // Force language if the file extension does not match.
@@ -2867,7 +2891,8 @@ void cmVisualStudio10TargetGenerator::OutputSourceSpecificFlags(
         if (fs->GetType() == "CXX_MODULES"_s) {
           isCppModule = true;
           if (shouldScanForModules &&
-              this->GlobalGenerator->IsScanDependenciesSupported()) {
+              this->GlobalGenerator->IsScanDependenciesSupported() &&
+              compileType == CompileType::WithObject) {
             // ScanSourceForModuleDependencies uses 'cl /scanDependencies' and
             // can distinguish module interface units and internal partitions.
             compileAsPerConfig = "CompileAsCpp";

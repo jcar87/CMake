@@ -29,6 +29,11 @@ public:
   void ReadAndStoreExternalGUID(std::string const& name,
                                 char const* path) override;
 
+  bool NeedsObjectFilenamesForSyntheticTargets() const override
+  {
+    return true;
+  }
+
 protected:
   char const* ReportErrorLabel() const override;
   bool CustomCommandUseLocal() const override { return true; }
