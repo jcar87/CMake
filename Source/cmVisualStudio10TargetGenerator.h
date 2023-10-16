@@ -178,7 +178,13 @@ private:
   void WriteGroups();
   void WriteProjectReferences(Elem& e0);
   void WriteApplicationTypeSettings(Elem& e1);
-  void OutputSourceSpecificFlags(Elem& e2, cmSourceFile const* source);
+  enum class CompileType
+  {
+    WithObject,
+    JustModule,
+  };
+  void OutputSourceSpecificFlags(Elem& e2, cmSourceFile const* source,
+                                 CompileType compileType);
   void AddLibraries(const cmComputeLinkInformation& cli,
                     std::vector<std::string>& libVec,
                     std::vector<std::string>& vsTargetVec,
