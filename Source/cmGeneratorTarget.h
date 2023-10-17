@@ -538,6 +538,9 @@ private:
   mutable ConfigAndLanguageToBTStrings LinkOptionsCache;
   mutable ConfigAndLanguageToBTStrings LinkDirectoriesCache;
 
+  void GetObjectsForCxxModuleSources(std::vector<cmSourceFile const*>& data,
+                                     const std::string& config) const;
+
 public:
   /** Get the include directories for this target.  */
   std::vector<BT<std::string>> GetIncludeDirectories(

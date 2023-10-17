@@ -546,6 +546,11 @@ public:
                               const std::string& prop,
                               const std::string& config);
 
+  virtual bool NeedsObjectFilenamesForSyntheticTargets() const
+  {
+    return false;
+  }
+
 protected:
   // The default implementation converts to a Windows shortpath to
   // help older toolchains handle spaces and such.  A generator may

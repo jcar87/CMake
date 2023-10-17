@@ -837,6 +837,28 @@ void cmGeneratorTarget::GetObjectSources(
   this->VisitedConfigsForObjects.insert(config);
 }
 
+void cmGeneratorTarget::GetObjectsForCxxModuleSources(
+  std::vector<cmSourceFile const*>& data, const std::string& config) const
+{
+  IMPLEMENT_VISIT(SourceKindCxxModuleSource);
+
+  // This only makes sense for synthetic targets.
+  if (!this->IsSynthetic()) {
+    return;
+  }
+
+  if (this->VisitedConfigsForObjects.count(config)) {
+    return;
+  }
+
+  for (cmSourceFile const* it : data) {
+    this->Objects[it];
+  }
+
+  this->LocalGenerator->ComputeObjectFilenames(this->Objects, this);
+  this->VisitedConfigsForObjects.insert(config);
+}
+
 void cmGeneratorTarget::ComputeObjectMapping()
 {
   auto const& configs =
@@ -848,7 +870,12 @@ void cmGeneratorTarget::ComputeObjectMapping()
 
   for (std::string const& c : configs) {
     std::vector<cmSourceFile const*> sourceFiles;
-    this->GetObjectSources(sourceFiles, c);
+    if (this->LocalGenerator->NeedsObjectFilenamesForSyntheticTargets() &&
+        this->IsSynthetic()) {
+      this->GetObjectsForCxxModuleSources(sourceFiles, c);
+    } else {
+      this->GetObjectSources(sourceFiles, c);
+    }
   }
 }
 
