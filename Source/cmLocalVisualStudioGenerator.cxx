@@ -43,22 +43,27 @@ void cmLocalVisualStudioGenerator::ComputeObjectFilenames(
 {
   char const* custom_ext = gt->GetCustomObjectExtension();
   std::string dir_max = this->ComputeLongestObjectDirectory(gt);
+  auto* gg = this->GlobalGenerator;
 
   // Count the number of object files with each name.  Note that
   // windows file names are not case sensitive.
   std::map<std::string, int> counts;
 
+  auto objectNameFor = [custom_ext, gg](cmSourceFile const* sf) {
+    std::string objectName =
+      cmSystemTools::GetFilenameWithoutLastExtension(sf->GetFullPath());
+    if (custom_ext) {
+      objectName += custom_ext;
+    } else {
+      objectName += gg->GetLanguageOutputExtension(*sf);
+    }
+    return objectName;
+  };
+
   for (auto const& si : mapping) {
     cmSourceFile const* sf = si.first;
-    std::string objectNameLower = cmSystemTools::LowerCase(
-      cmSystemTools::GetFilenameWithoutLastExtension(sf->GetFullPath()));
-    if (custom_ext) {
-      objectNameLower += custom_ext;
-    } else {
-      objectNameLower +=
-        this->GlobalGenerator->GetLanguageOutputExtension(*sf);
-    }
-    counts[objectNameLower] += 1;
+    std::string objectName = objectNameFor(sf);
+    counts[cmSystemTools::LowerCase(objectName)] += 1;
   }
 
   // For all source files producing duplicate names we need unique
@@ -66,13 +71,7 @@ void cmLocalVisualStudioGenerator::ComputeObjectFilenames(
 
   for (auto& si : mapping) {
     cmSourceFile const* sf = si.first;
-    std::string objectName =
-      cmSystemTools::GetFilenameWithoutLastExtension(sf->GetFullPath());
-    if (custom_ext) {
-      objectName += custom_ext;
-    } else {
-      objectName += this->GlobalGenerator->GetLanguageOutputExtension(*sf);
-    }
+    std::string objectName = objectNameFor(sf);
     if (counts[cmSystemTools::LowerCase(objectName)] > 1) {
       const_cast<cmGeneratorTarget*>(gt)->AddExplicitObjectName(sf);
       bool keptSourceExtension;
