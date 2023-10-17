@@ -1321,6 +1321,7 @@ public:
   bool NeedDyndep(std::string const& lang, std::string const& config) const;
   cmFileSet const* GetFileSetForSource(std::string const& config,
                                        cmSourceFile const* sf) const;
+  cmFileSet const* GetFileSetForSource(cmSourceFile const* sf) const;
   bool NeedDyndepForSource(std::string const& lang, std::string const& config,
                            cmSourceFile const* sf) const;
 

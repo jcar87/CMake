@@ -9339,6 +9339,18 @@ cmFileSet const* cmGeneratorTarget::GetFileSetForSource(
   return fsit->second;
 }
 
+cmFileSet const* cmGeneratorTarget::GetFileSetForSource(
+  cmSourceFile const* sf) const
+{
+  for (auto const& perConfig : this->Configs) {
+    if (auto const* fs = this->GetFileSetForSource(perConfig.first, sf)) {
+      return fs;
+    }
+  }
+
+  return nullptr;
+}
+
 bool cmGeneratorTarget::NeedDyndepForSource(std::string const& lang,
                                             std::string const& config,
                                             cmSourceFile const* sf) const
