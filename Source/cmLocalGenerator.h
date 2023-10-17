@@ -541,6 +541,11 @@ public:
 
   std::string CreateSafeObjectFileName(std::string const& sin) const;
 
+  virtual bool NeedsObjectFilenamesForSyntheticTargets() const
+  {
+    return false;
+  }
+
 protected:
   // The default implementation converts to a Windows shortpath to
   // help older toolchains handle spaces and such.  A generator may
