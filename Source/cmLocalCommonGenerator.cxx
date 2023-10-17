@@ -93,6 +93,6 @@ void cmLocalCommonGenerator::ComputeObjectFilenames(
     cmSourceFile const* sf = si.first;
     bool keptSourceExtension;
     si.second = this->GetObjectFileNameWithoutTarget(
-      *sf, gt->ObjectDirectory, &keptSourceExtension, custom_ext);
+      *sf, gt->ObjectDirectory, gt, &keptSourceExtension, custom_ext);
   }
 }

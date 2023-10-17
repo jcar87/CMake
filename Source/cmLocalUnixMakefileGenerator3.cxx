@@ -207,8 +207,8 @@ void cmLocalUnixMakefileGenerator3::GetLocalObjectFiles(
     // Compute the name of each object file.
     for (cmSourceFile const* sf : objectSources) {
       bool hasSourceExtension = true;
-      std::string objectName =
-        this->GetObjectFileNameWithoutTarget(*sf, dir, &hasSourceExtension);
+      std::string objectName = this->GetObjectFileNameWithoutTarget(
+        *sf, dir, gt.get(), &hasSourceExtension);
       if (cmSystemTools::FileIsFullPath(objectName)) {
         objectName = cmSystemTools::GetFilenameName(objectName);
       }

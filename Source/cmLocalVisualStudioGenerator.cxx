@@ -77,7 +77,7 @@ void cmLocalVisualStudioGenerator::ComputeObjectFilenames(
       const_cast<cmGeneratorTarget*>(gt)->AddExplicitObjectName(sf);
       bool keptSourceExtension;
       objectName = this->GetObjectFileNameWithoutTarget(
-        *sf, dir_max, &keptSourceExtension, custom_ext);
+        *sf, dir_max, gt, &keptSourceExtension, custom_ext);
     }
     si.second = objectName;
   }

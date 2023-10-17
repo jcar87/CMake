@@ -475,7 +475,7 @@ public:
   // Compute object file names.
   std::string GetObjectFileNameWithoutTarget(
     const cmSourceFile& source, std::string const& dir_max,
-    bool* hasSourceExtension = nullptr,
+    cmGeneratorTarget const* gt, bool* hasSourceExtension = nullptr,
     char const* customOutputExtension = nullptr);
 
   /** Fill out the static linker flags for the given target.  */

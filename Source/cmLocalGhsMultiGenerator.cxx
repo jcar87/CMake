@@ -71,7 +71,7 @@ void cmLocalGhsMultiGenerator::ComputeObjectFilenames(
     if (counts[cmSystemTools::LowerCase(objectName)] > 1) {
       const_cast<cmGeneratorTarget*>(gt)->AddExplicitObjectName(sf);
       bool keptSourceExtension;
-      objectName = this->GetObjectFileNameWithoutTarget(*sf, dir_max,
+      objectName = this->GetObjectFileNameWithoutTarget(*sf, dir_max, gt,
                                                         &keptSourceExtension);
       cmsys::SystemTools::ReplaceString(objectName, "/", "_");
     }

@@ -30,6 +30,7 @@
 #include "cmCustomCommandGenerator.h"
 #include "cmCustomCommandLines.h"
 #include "cmCustomCommandTypes.h"
+#include "cmFileSet.h"
 #include "cmGeneratedFileStream.h"
 #include "cmGeneratorExpression.h"
 #include "cmGeneratorExpressionEvaluationFile.h"
@@ -3918,7 +3919,8 @@ std::string relativeIfUnder(std::string const& top, std::string const& cur,
 
 std::string cmLocalGenerator::GetObjectFileNameWithoutTarget(
   const cmSourceFile& source, std::string const& dir_max,
-  bool* hasSourceExtension, char const* customOutputExtension)
+  cmGeneratorTarget const* gt, bool* hasSourceExtension,
+  char const* customOutputExtension)
 {
   // Construct the object file name using the full path to the source
   // file which is its only unique identification.
@@ -3950,6 +3952,27 @@ std::string cmLocalGenerator::GetObjectFileNameWithoutTarget(
     objectName = relFromBinary;
   } else {
     objectName = relFromSource;
+  }
+
+  // If it is a full path, try to resolve it from its file set's base
+  // directory.
+  if (cmSystemTools::FileIsFullPath(objectName)) {
+    auto const* fs = gt->GetFileSetForSource(&source);
+    if (fs) {
+      for (auto const& dirEntry : fs->GetDirectoryEntries()) {
+        auto dir = dirEntry.Value;
+        // Skip over genex-based directories.
+        if (dir.find("$<") != std::string::npos) {
+          continue;
+        }
+
+        auto relFromDir = relativeIfUnder(dir, dir, fullPath);
+        if (!cmSystemTools::FileIsFullPath(relFromDir)) {
+          objectName = relFromDir;
+          break;
+        }
+      }
+    }
   }
 
   // if it is still a full path check for the try compile case
