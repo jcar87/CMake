@@ -328,9 +328,15 @@ function (run_cxx_module_test_ninja directory)
   set(RunCMake_GENERATOR "Ninja")
   set(RunCMake_CXXModules_NO_TEST 1)
   set(RunCMake_CXXModules_INSTALL 1)
-  # `Ninja` is not a multi-config generator.
-  set(RunCMake_GENERATOR_IS_MULTI_CONFIG 0)
-  run_cxx_module_test("${directory}" "${directory}-ninja" ${ARGN})
+  if (RunCMake_GENERATOR MATCHES "Visual Studio")
+    # The build performs the install.
+    set(RunCMake_CXXModules_INSTALL 0)
+    run_cxx_module_test(external-project-trampoline "${directory}-ninja" "-Dtrampoline_source_dir=${CMAKE_CURRENT_LIST_DIR}/examples/${directory}" ${ARGN})
+  else ()
+    # `Ninja` is not a multi-config generator.
+    set(RunCMake_GENERATOR_IS_MULTI_CONFIG 0)
+    run_cxx_module_test("${directory}" "${directory}-ninja" ${ARGN})
+  endif ()
 endfunction ()
 
 # Installation happens within `run_cxx_module_test_ninja`.
