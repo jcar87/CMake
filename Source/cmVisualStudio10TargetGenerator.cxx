@@ -366,7 +366,7 @@ std::ostream& cmVisualStudio10TargetGenerator::Elem::WriteString(
 
 void cmVisualStudio10TargetGenerator::Generate()
 {
-  if (this->GeneratorTarget->IsSynthetic()) {
+  if (false) {
     this->GeneratorTarget->Makefile->IssueMessage(
       MessageType::FATAL_ERROR,
       cmStrCat("Target \"", this->GeneratorTarget->GetName(),
@@ -721,6 +721,11 @@ void cmVisualStudio10TargetGenerator::WriteClassicMsBuildProjectFile(
 
     if (this->ProjectType == VsProjectType::vcxproj) {
       Elem(e0, "Import").Attribute("Project", VS10_CXX_PROPS);
+    }
+    if (this->GeneratorTarget->IsSynthetic()) {
+      Elem e1(e0, "PropertyGroup");
+      e1.Element("LibCompiled", "false");
+
     }
     {
       Elem e1(e0, "ImportGroup");
@@ -2818,9 +2823,13 @@ void cmVisualStudio10TargetGenerator::OutputSourceSpecificFlags(
     rulePlaceholderExpander->ExpandRuleVariables(this->LocalGenerator, flag,
                                                  compileObjectVars);
     cmList argList(flag);
-    flags += cmStrCat(' ', argList.join(" "_s), " -scanDependencies ",
-                      ifcOutput, ".modules.json");
 
+    if (!this->GeneratorTarget->IsSynthetic()) {
+      flags += cmStrCat(' ', argList.join(" "_s), " -scanDependencies ",
+                      ifcOutput, ".modules.json");
+    } else {
+      flags += "/ifcOnly";
+    }
     // We do not have an object file.
     objectName.clear();
   }
@@ -3052,7 +3061,8 @@ void cmVisualStudio10TargetGenerator::OutputSourceSpecificFlags(
     }
   }
 
-  if (isCppModule && !objectName.empty()) {
+  if (isCppModule && !objectName.empty() &&
+      !this->GeneratorTarget->IsSynthetic()) {
     std::string baseName = cmStrCat("$(IntDir)/", objectName);
     cmStripSuffixIfExists(baseName, ".obj");
     e2.Element("ModuleOutputFile", cmStrCat(baseName, ".ifc"));
@@ -3185,7 +3195,11 @@ void cmVisualStudio10TargetGenerator::WritePathAndIncrementalLinkOptions(
         // A single "." appears to be treated as an empty extension.
         ext = ".";
       }
-      e1.WritePlatformConfigTag("TargetExt", cond, ext);
+      if (this->GeneratorTarget->IsSynthetic()) {
+        // hack! Don't write an extension for synthenic targets. 
+        e1.WritePlatformConfigTag("TargetExt", cond, ext);
+      }
+        
 
       this->OutputLinkIncremental(e1, config);
     }
@@ -3524,6 +3538,17 @@ bool cmVisualStudio10TargetGenerator::ComputeClOptions(
     } else {
       clOptions.AddIncludes(includeList);
     }
+
+    if (this->GeneratorTarget->IsSynthetic()) {
+      // HACK: oPrevent synthetic bmi-only target from generating a PDB 
+      constexpr std::string_view zi_flag("-Zi");
+      auto const zi_pos = flags.find(zi_flag);
+      if (zi_pos != std::string::npos) {
+        flags.erase(zi_pos, zi_flag.length());
+      }
+    }
+
+
   }
 
   if (isCXXwithC) {

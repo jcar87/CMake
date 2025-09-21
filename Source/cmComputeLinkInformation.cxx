@@ -1238,8 +1238,9 @@ void cmComputeLinkInformation::AddItem(LinkEntry const& entry)
         this->AddFullItem(entry);
         this->AddLibraryRuntimeInfo(item.Value);
       }
-    } else if (entry.Kind != cmComputeLinkDepends::LinkEntry::Object) {
+    } else if (entry.Kind != cmComputeLinkDepends::LinkEntry::Object && !(tgt && tgt->IsSynthetic())) {
       // This is a library or option specified by the user.
+      // (hack: do not link library for "synthetic" module target as it doesn't generate one)
       this->AddUserItem(entry);
     }
   }
