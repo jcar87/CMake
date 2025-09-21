@@ -5072,7 +5072,7 @@ bool cmGeneratorTarget::DiscoverSyntheticTargets(cmSyntheticTargetCache& cache,
         auto const* model = gt->Target;
         auto* mf = gt->Makefile;
         auto* lg = gt->GetLocalGenerator();
-        auto* tgt = mf->AddSynthesizedTarget(cmStateEnums::INTERFACE_LIBRARY,
+        auto* tgt = mf->AddSynthesizedTarget(cmStateEnums::STATIC_LIBRARY,
                                              targetName);
 
         // Copy relevant information from the existing IMPORTED target.
@@ -5263,6 +5263,9 @@ std::string cmGeneratorTarget::GetCMFSupportDirectory() const
 
 bool cmGeneratorTarget::IsLinkable() const
 {
+  if (this->IsSynthetic()) {
+    return false;
+  }
   return (this->GetType() == cmStateEnums::STATIC_LIBRARY ||
           this->GetType() == cmStateEnums::SHARED_LIBRARY ||
           this->GetType() == cmStateEnums::MODULE_LIBRARY ||
